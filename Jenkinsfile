@@ -3,6 +3,7 @@ pipeline {
 
     options {
         timestamps()
+        skipDefaultCheckout(true)
     }
 
     stages {
@@ -12,7 +13,7 @@ pipeline {
                 checkout scm
 
                 sh '''
-                    echo "GitHub source code checkout successful"
+                    echo "GitHub checkout successful"
                     git rev-parse --short HEAD
                     ls -la
                 '''
@@ -29,9 +30,28 @@ pipeline {
                     test -f health.php
                     test -f .dockerignore
 
-                    echo "All required application files are present."
-                    echo "Application version:"
+                    echo "Application validation successful"
                     grep 'APP_VERSION' Dockerfile
+                '''
+            }
+        }
+
+        stage('Docker Environment Check') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Checking Jenkins user..."
+                    whoami
+
+                    echo "Checking Docker CLI..."
+                    command -v docker
+                    docker --version
+
+                    echo "Checking Docker daemon access..."
+                    docker info
+
+                    echo "Docker is accessible from Jenkins!"
                 '''
             }
         }
@@ -43,7 +63,7 @@ pipeline {
         }
 
         failure {
-            echo 'CI pipeline failed. Check the console logs.'
+            echo 'Pipeline failed. Check the console logs.'
         }
     }
 }
